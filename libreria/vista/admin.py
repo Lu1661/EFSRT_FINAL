@@ -42,11 +42,20 @@ def productos(ident=None):
         abort(404)
     error = ""
     if request.method == "POST":
+        form = request.get_json(silent=True) if request.is_json else request.form
+        if not isinstance(form, dict) and request.is_json:
+            return {"error": "Los datos del producto no son válidos."}, 400
+        if request.is_json and ident is None:
+            return {"error": "Selecciona el producto que deseas editar."}, 400
         try:
-            escribir(g.db, lambda: servicios.guardar_producto(g.db, request.form, ident))
+            registro = escribir(g.db, lambda: servicios.guardar_producto(g.db, form, ident))
             flash("Producto guardado.", "success")
+            if request.is_json:
+                return {"producto": {"id": registro.id, "nombre": registro.nombre}}
             return redirect(url_for("admin.productos"))
         except ReglaError as exc:
+            if request.is_json:
+                return {"error": str(exc)}, 400
             error = str(exc)
     q, categoria = filtros_productos()
     estado = request.args.get("estado", "")
@@ -86,24 +95,38 @@ def plantilla():
 def ajuste():
     error = ""
     if request.method == "POST":
-        form = request.form
+        form = request.get_json(silent=True) if request.is_json else request.form
+        if request.is_json and not isinstance(form, dict):
+            return {"error": "Los datos del ajuste no son válidos."}, 400
         try:
             producto = escribir(g.db, lambda: servicios.ajustar_stock(
                 g.db, form.get("producto_id"), form.get("cantidad"), form.get("motivo"), g.usuario.id,
+                stock_minimo=form.get('stock_minimo'), stock_anterior=form.get('stock_anterior'),
+                minimo_anterior=form.get('minimo_anterior'),
             ))
-            mensaje = "Stock actualizado."
+            mensaje = "Stock y mínimo actualizados."
             if producto.stock <= producto.stock_minimo:
                 mensaje += f" Stock bajo: {producto.nombre}."
             flash(mensaje, "success")
+            if request.is_json:
+                return {"producto": {"id": producto.id, "stock": producto.stock, "stock_minimo": producto.stock_minimo}}
             return redirect(url_for("admin.ajuste"))
         except ReglaError as exc:
+            if request.is_json:
+                return {"error": str(exc)}, 400
             error = str(exc)
-    seleccionado = numero_positivo(request.values.get("producto_id"))
+    q = request.args.get('q', '').strip()[:120]
+    seleccionado = numero_positivo(request.args.get('producto_id'))
+    if not q and seleccionado:
+        producto = consultas.obtener_producto(g.db, seleccionado)
+        q = producto.codigo if producto else ''
+    usuario = numero_positivo(request.args.get('usuario'))
+    motivo = request.args.get('motivo', '').strip()[:100]
     pagina = numero_pagina()
-    movimientos, total = consultas.listar_movimientos(g.db, pagina)
-    return render_template("ajuste.html", movimientos=movimientos, total=total, pagina=pagina, limite=LIMITE,
-                           productos=consultas.opciones_productos(g.db), seleccionado=seleccionado,
-                           error=error, form=request.form), 400 if error else 200
+    filas, total, historial = consultas.ajustes_actuales(g.db, q, usuario, motivo, pagina)
+    return render_template("ajuste.html", filas=filas, historial=historial, total=total, pagina=pagina, limite=LIMITE,
+                           q=q, seleccionado=usuario, motivo=motivo, usuarios=consultas.listar_usuarios(g.db),
+                           error=error), 400 if error else 200
 
 
 @admin.get("/alertas")

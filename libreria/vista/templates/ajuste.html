@@ -1,29 +1,44 @@
 {% extends 'personal.html' %}
 {% block titulo %}Ajuste de stock · Librería Popular{% endblock %}
+{% block recursos %}<script defer src="{{ url_for('static', filename='ajustes.js') }}"></script>{% endblock %}
 {% block contenido %}
 {{ ui.encabezado('Ajuste de stock') }}
-<section class="surface">
-<h2>Registrar ajuste</h2>{{ ui.error_form(error) }}
-<form method="post" class="form-grid" data-ajuste>
-{{ ui.token() }}
-<label class="field"><span>Producto</span><select name="producto_id" class="form-select" required data-producto-ajuste>
-<option value="">Seleccionar</option>
-{% for item in productos %}<option value="{{ item.id }}" data-stock="{{ item.stock }}" {% if seleccionado == item.id %}selected{% endif %}>{{ item.codigo }} · {{ item.nombre }}</option>{% endfor %}
-</select></label>
-<label class="field"><span>Cantidad anterior</span><input class="form-control" data-stock-actual value="—" readonly></label>
-{{ ui.campo('Cantidad nueva','cantidad',form.get('cantidad',''),type='number',required=true,min='0') }}
-{{ ui.campo('Motivo','motivo',form.get('motivo',''),required=true,max=100) }}
-{{ ui.campo('Usuario','',g.usuario.nombre,readonly=true) }}{{ ui.campo('Fecha','','Se asigna al guardar',readonly=true) }}
-<div class="form-actions"><button class="btn btn-success">Guardar ajuste</button><a class="btn btn-light" href="{{ url_for('admin.productos') }}">Cancelar</a></div>
-</form></section>
+{{ ui.error_form(error) }}
 <section class="surface">
 <h2>Ajustes registrados</h2>
-{% if movimientos %}<table class="stack-table"><thead><tr><th>Fecha</th><th>Producto</th><th>Usuario</th><th>Anterior</th><th>Nueva</th><th>Motivo</th></tr></thead>
-<tbody>{% for item in movimientos %}<tr>
-<td data-label="Fecha">{{ item.fecha.strftime('%d/%m/%Y %H:%M') }}</td><td data-label="Producto">{{ item.producto.nombre }}</td>
-<td data-label="Usuario">{{ item.usuario.nombre }}</td><td data-label="Anterior">{{ item.cantidad_anterior }}</td>
-<td data-label="Nueva">{{ item.cantidad_nueva }}</td><td data-label="Motivo">{{ item.motivo }}</td>
-</tr>{% endfor %}</tbody></table>{% else %}{{ ui.vacio('Todavía no hay ajustes registrados.') }}{% endif %}
+<form class="filters" id="buscar-ajustes" action="{{ url_for('admin.ajuste') }}" data-live-search="ajustes-resultados">
+{{ ui.campo('Producto','q',q,type='search',max=120) }}
+<label class="field"><span>Usuario</span><select class="form-select" name="usuario" aria-label="Usuario del ajuste"><option value="">Todos</option>
+{% for usuario in usuarios %}<option value="{{ usuario.id }}" {% if usuario.id == seleccionado %}selected{% endif %}>{{ usuario.nombre }}</option>{% endfor %}
+</select></label>
+{{ ui.campo('Motivo','motivo',motivo,type='search',max=100) }}
+<span class="live-search-status" data-search-status role="status"></span>
+</form>
+<div id="ajustes-resultados" data-live-results>
+{% if filas %}<div class="stock-table-wrap">
+<table class="stack-table stock-adjustment-table"><thead><tr><th>Fecha</th><th>Producto</th><th>Usuario</th><th>Stock</th><th>Mínimo</th><th>Estado</th><th>Motivo</th><th>Actualizar</th></tr></thead><tbody>
+{% for producto, ultimo in filas %}{% set clave, etiqueta = disponibilidad(producto) %}{% set form_id = 'ajuste-producto-' ~ producto.id %}
+<tr data-stock-row="{{ producto.id }}">
+<td data-label="Fecha">{{ ultimo.fecha.strftime('%d/%m/%Y %H:%M') if ultimo else '—' }}</td>
+<td data-label="Producto"><strong>{{ producto.nombre }}</strong><small class="code product-code">{{ producto.codigo }}</small>
+{% if historial[producto.id] %}
+<details class="adjustment-history"><summary>Ver historial</summary><ul>
+{% for movimiento in historial[producto.id] %}<li><strong>{{ movimiento.fecha.strftime('%d/%m/%Y %H:%M') }} · {{ movimiento.usuario.nombre }}</strong><span>Stock {{ movimiento.cantidad_anterior }} → {{ movimiento.cantidad_nueva }}. {{ movimiento.motivo }}</span></li>{% endfor %}
+</ul></details>{% endif %}</td>
+<td data-label="Usuario">{{ ultimo.usuario.nombre if ultimo else 'Sin ajustes' }}</td>
+<td data-label="Stock">{{ producto.stock }}</td><td data-label="Mínimo">{{ producto.stock_minimo }}</td>
+<td data-label="Estado">{{ ui.estado(clave,'Stock bajo' if clave == 'bajo' else etiqueta) }}</td>
+<td data-label="Motivo">{{ ultimo.motivo if ultimo else '—' }}</td>
+<td data-label="Actualizar"><form id="{{ form_id }}" class="stock-update-controls" method="post" action="{{ url_for('admin.ajuste') }}" data-stock-form>
+{{ ui.token() }}<input type="hidden" name="producto_id" value="{{ producto.id }}">
+<input type="hidden" name="stock_anterior" value="{{ producto.stock }}"><input type="hidden" name="minimo_anterior" value="{{ producto.stock_minimo }}">
+<label class="field"><span>Stock</span><input class="form-control" type="number" name="cantidad" value="{{ producto.stock }}" min="0" step="1" required aria-label="Nuevo stock de {{ producto.nombre }}"></label>
+<label class="field"><span>Mínimo</span><input class="form-control" type="number" name="stock_minimo" value="{{ producto.stock_minimo }}" min="1" step="1" required aria-label="Nuevo mínimo de {{ producto.nombre }}"></label>
+<button class="btn btn-success btn-sm" type="submit" disabled>Guardar</button>
+</form></td></tr>
+{% endfor %}</tbody></table></div>
+{% else %}{{ ui.vacio('No se encontraron productos para estos filtros.') }}{% endif %}
 {{ ui.paginacion(pagina,total,limite) }}
+</div>
 </section>
 {% endblock %}

@@ -1,30 +1,31 @@
 {% extends 'personal.html' %}
 {% block titulo %}Inventario · Librería Popular{% endblock %}
+{% block recursos %}<script defer src="{{ url_for('static', filename='productos.js') }}"></script>{% endblock %}
+{% macro editar(item, automatico=false) %}
+<button class="btn btn-primary btn-sm" type="button" data-producto-editar data-url="{{ url_for('admin.productos', ident=item.id) }}"
+data-codigo="{{ item.codigo }}" data-nombre="{{ item.nombre }}" data-categoria="{{ item.categoria }}"
+data-precio="{{ item.precio }}" data-temporada="{{ '1' if item.temporada_escolar else '0' }}"{% if automatico %} hidden data-product-auto-open{% endif %}>Editar</button>
+{% endmacro %}
 {% block contenido %}
-{% call ui.encabezado('Inventario de productos') %}
-<div class="screen-actions">
-<a class="btn btn-light" href="{{ url_for('admin.importar') }}">Importar Excel / CSV</a>
-</div>
-{% endcall %}
+{% call ui.encabezado('Inventario de productos') %}<a class="btn btn-light" href="{{ url_for('admin.importar') }}">Importar Excel / CSV</a>{% endcall %}
+{% set alta = form if not producto else {} %}
 <section class="surface" id="form-producto">
-<h2>{{ 'Editar producto' if producto else 'Nuevo producto' }}</h2>
-{{ ui.error_form(error) }}
-<form method="post" class="form-grid" action="{{ url_for('admin.productos', ident=producto.id) if producto else url_for('admin.productos') }}">{{ ui.token() }}
-{{ ui.campo('Código','codigo',form.get('codigo',producto.codigo if producto else ''),required=true,max=20) }}
-{{ ui.campo('Nombre','nombre',form.get('nombre',producto.nombre if producto else ''),required=true,max=120) }}
-{{ ui.opciones('Categoría','categoria',categorias,form.get('categoria',producto.categoria if producto else ''),extra='Seleccionar',required=true) }}
-{{ ui.campo('Precio (S/)','precio',form.get('precio',producto.precio if producto else ''),type='number',required=true,step='0.01',min='0.01') }}
-{% if not producto %}{{ ui.campo('Stock','stock',form.get('stock',0),type='number',required=true,min='0') }}
-{% else %}<a class="inline-field" href="{{ url_for('admin.ajuste', producto_id=producto.id) }}">Ajustar stock actual ({{ producto.stock }})</a>{% endif %}
-{{ ui.campo('Stock mínimo','stock_minimo',form.get('stock_minimo',producto.stock_minimo if producto else 5),type='number',required=true,min='1') }}
-<label class="check-field"><input class="form-check-input" type="checkbox" name="temporada_escolar" value="1" {% if (form.get('temporada_escolar') == '1' if form else producto and producto.temporada_escolar) %}checked{% endif %}>Temporada escolar</label>
-<div class="form-actions"><button class="btn btn-success">Guardar producto</button>
-{% if producto %}<a class="btn btn-light" href="{{ url_for('admin.productos') }}">Cancelar</a>{% endif %}</div>
+<h2>Nuevo producto</h2>
+{{ ui.error_form(error if not producto else '') }}
+<form method="post" class="form-grid" action="{{ url_for('admin.productos') }}">{{ ui.token() }}
+{{ ui.campo('Código','codigo',alta.get('codigo',''),required=true,max=20) }}
+{{ ui.campo('Nombre','nombre',alta.get('nombre',''),required=true,max=120) }}
+{{ ui.opciones('Categoría','categoria',categorias,alta.get('categoria',''),extra='Seleccionar',required=true) }}
+{{ ui.campo('Precio (S/)','precio',alta.get('precio',''),type='number',required=true,step='0.01',min='0.01') }}
+{{ ui.campo('Stock','stock',alta.get('stock',0),type='number',required=true,min='0') }}
+{{ ui.campo('Stock mínimo','stock_minimo',alta.get('stock_minimo',5),type='number',required=true,min='1') }}
+<label class="check-field"><input class="form-check-input" type="checkbox" name="temporada_escolar" value="1" {% if alta.get('temporada_escolar') == '1' %}checked{% endif %}>Temporada escolar</label>
+<div class="form-actions"><button class="btn btn-success">Guardar producto</button></div>
 </form>
 </section>
 <section class="surface">
 <h2>Productos registrados</h2>
-<form class="filters" action="{{ url_for('admin.productos') }}" data-live-search="productos-resultados">
+<form class="filters" id="buscar-productos" action="{{ url_for('admin.productos') }}" data-live-search="productos-resultados">
 {{ ui.campo('Nombre o código','q',q,type='search',max=120) }}{{ ui.opciones('Categoría','categoria',categorias,categoria,extra='Todas') }}
 <label class="field"><span>Estado</span><select class="form-select" name="estado"><option value="">Todos</option>
 {% for clave,nombre in [('normal','Disponible'),('bajo','Stock bajo'),('agotado','Agotado')] %}<option value="{{ clave }}" {% if clave == estado %}selected{% endif %}>{{ nombre }}</option>{% endfor %}</select></label>
@@ -39,12 +40,25 @@
 <td data-label="Stock">{{ item.stock }}</td><td data-label="Mínimo">{{ item.stock_minimo }}</td>
 <td data-label="Temporada">{{ 'Escolar' if item.temporada_escolar else '—' }}</td>
 <td data-label="Estado">{{ ui.estado(clave,'Stock bajo' if clave == 'bajo' else etiqueta) }}</td>
-<td class="actions-cell"><a href="{{ url_for('admin.productos', ident=item.id) }}#form-producto">Editar</a> <a href="{{ url_for('admin.ajuste', producto_id=item.id) }}">Ajustar stock</a></td></tr>
+<td data-label="Acciones">{{ editar(item) }}</td></tr>
 {% endfor %}
 </tbody></table>
 {% else %}{{ ui.vacio('No se encontraron productos.') }}{% endif %}
 {{ ui.paginacion(pagina,total,limite) }}
 </div>
 </section>
-
+{% if producto %}{{ editar(producto, true) }}{% endif %}
+<dialog class="client-dialog" data-product-dialog aria-labelledby="editar-producto-titulo">
+<div class="dialog-header"><h2 id="editar-producto-titulo">Editar producto</h2><button class="message-close" type="button" data-close-product aria-label="Cerrar edición de producto">×</button></div>
+<form method="post" class="dialog-body form-stack" data-product-form>
+{{ ui.token() }}
+<div class="message danger" data-product-error data-message role="alert" hidden><span data-message-text></span><button class="message-close" type="button" data-dismiss-message aria-label="Cerrar mensaje">×</button></div>
+{{ ui.campo('Código del producto','codigo',required=true,max=20) }}
+{{ ui.campo('Nombre del producto','nombre',required=true,max=120) }}
+{{ ui.opciones('Categoría del producto','categoria',categorias,required=true) }}
+{{ ui.campo('Precio del producto (S/)','precio',type='number',required=true,step='0.01',min='0.01') }}
+<label class="check-field"><input class="form-check-input" type="checkbox" name="temporada_escolar" value="1">Temporada escolar del producto</label>
+<div class="dialog-actions"><button class="btn btn-light" type="button" data-close-product>Cancelar</button><button class="btn btn-success" type="submit">Guardar cambios</button></div>
+</form>
+</dialog>
 {% endblock %}

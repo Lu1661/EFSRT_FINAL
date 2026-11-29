@@ -37,6 +37,15 @@ def listar_movimientos(db, pagina):
     return Productos(db).movimientos(pagina)
 
 
+def ajustes_actuales(db, q='', usuario=None, motivo='', pagina=1):
+    repo = Productos(db)
+    filas, total = repo.ajustes_actuales(q, usuario, motivo, pagina)
+    historial = {producto.id: [] for producto, _ in filas}
+    for movimiento in repo.historial_ajustes(list(historial)):
+        historial[movimiento.producto_id].append(movimiento)
+    return filas, total, historial
+
+
 def obtener_proveedor(db, ident):
     return Proveedores(db).obtener(ident)
 

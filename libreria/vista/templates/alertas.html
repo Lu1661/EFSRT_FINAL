@@ -1,7 +1,7 @@
 {% extends 'personal.html' %}
-{% block titulo %}Alertas y reposición · Librería Popular{% endblock %}
+{% block titulo %}Alertas · Librería Popular{% endblock %}
 {% block contenido %}
-{{ ui.encabezado('Alertas y reposición') }}
+{{ ui.encabezado('Alertas') }}
 <div class="stats-grid">
 <div class="stat"><span>Stock bajo</span><strong>{{ productos|length - agotados }}</strong></div>
 <div class="stat"><span>Agotados</span><strong>{{ agotados }}</strong></div>

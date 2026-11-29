@@ -132,15 +132,14 @@ def test_filtros_modal_y_proveedores_sin_checks(app, revision_browser, width):
     query.fill('L-TEST')
     expect(products).to_contain_text('Matemática del colegio')
     expect(products).not_to_contain_text('Página 2')
-    admin.goto(origin + '/administrador/productos/1')
-    admin.locator('#form-producto').get_by_label('Nombre', exact=True).fill('Matemática revisada')
-    admin.get_by_label('Nombre o código', exact=True).fill('U-TEST')
-    expect(admin.locator('#productos-resultados')).to_contain_text('Lápiz escolar')
-    expect(admin.locator('#productos-resultados')).not_to_contain_text('Matemática del colegio')
-    assert '/administrador/productos/1' in admin.url
-    assert admin.locator('#form-producto form').evaluate('el => el.checkValidity()'), admin.locator('#form-producto input, #form-producto select').evaluate_all('nodes => nodes.filter(el => !el.validity.valid).map(el => ({name:el.name, value:el.value, message:el.validationMessage}))')
-    admin.get_by_role('button', name='Guardar producto', exact=True).click()
+    products.get_by_role('button', name='Editar', exact=True).click()
+    product_dialog = admin.get_by_role('dialog', name='Editar producto')
+    expect(product_dialog).to_be_visible()
+    product_dialog.get_by_label('Nombre del producto', exact=True).fill('Matemática revisada')
+    product_dialog.get_by_role('button', name='Guardar cambios', exact=True).click()
+    expect(product_dialog).not_to_be_visible()
     expect(admin.locator('#productos-resultados')).to_contain_text('Matemática revisada')
+    expect(admin.locator('#form-producto').get_by_label('Código', exact=True)).to_have_value('BORRADOR')
 
     admin.goto(origin + '/administrador/proveedores')
     assert admin.get_by_role('link', name='+ Nuevo proveedor', exact=True).count() == 0

@@ -342,6 +342,30 @@ button { color: #fff; background: var(--slate); border: 1px solid transparent; b
 .dialog-header h2 { margin: 0; font-size: 1.25rem; }
 .dialog-body { padding: 24px; }
 .dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 9px; padding-top: 7px; }
+.stock-table-wrap { overflow-x: auto; }
+.stock-adjustment-table { min-width: 920px; table-layout: fixed; }
+.stock-adjustment-table th { white-space: nowrap; }
+.stock-adjustment-table th:nth-child(1) { width: 10%; }
+.stock-adjustment-table th:nth-child(2) { width: 19%; }
+.stock-adjustment-table th:nth-child(3) { width: 10%; }
+.stock-adjustment-table th:nth-child(4), .stock-adjustment-table th:nth-child(5) { width: 6%; }
+.stock-adjustment-table th:nth-child(6) { width: 10%; }
+.stock-adjustment-table th:nth-child(7) { width: 16%; }
+.stock-adjustment-table th:nth-child(8) { width: 23%; }
+.stock-adjustment-table td { overflow-wrap: anywhere; }
+.stock-update-controls { display: grid; grid-template-columns: minmax(44px,1fr) minmax(44px,1fr) auto; gap: 6px; align-items: end; }
+.stock-update-controls .form-control { min-height: 35px; padding: 7px 6px; font-size: .75rem; }
+.stock-update-controls .field { gap: 5px; font-size: .62rem; }
+.stock-update-controls .btn { padding-inline: 9px; }
+.product-code { display: block; margin-top: 5px; }
+.adjustment-history { margin-top: 8px; font-size: .7rem; }
+.adjustment-history summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+.adjustment-history ul { padding: 0; margin: 8px 0 0; max-height: 220px; overflow-y: auto; list-style: none; }
+.adjustment-history li { display: grid; gap: 5px; padding: 9px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+@media (max-width: 900px) {
+  .stock-adjustment-table { min-width: 0; table-layout: auto; }
+  .stock-adjustment-table td[data-label="Actualizar"] { grid-column: 1 / -1; }
+}
 @media (max-width: 690px) {
   .dialog-header, .dialog-body { padding: 20px; }
   .dialog-actions .btn { flex: 1; }

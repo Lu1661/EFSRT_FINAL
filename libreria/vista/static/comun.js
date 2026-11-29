@@ -39,7 +39,16 @@
   document.querySelectorAll('form[data-live-search]').forEach(form => {
     const resultados = document.getElementById(form.dataset.liveSearch);
     const estado = form.querySelector('[data-search-status]');
-    const control = { timer: undefined, solicitud: undefined };
+    const control = { timer: undefined, solicitud: undefined, enCurso: null, renderizada: null };
+    function urlBusqueda(href) {
+      const url = new URL(href || form.getAttribute('action') || location.pathname, location.href);
+      if (!href) url.search = new URLSearchParams(new FormData(form)).toString();
+      return url;
+    }
+    const inicial = urlBusqueda();
+    const paginaInicial = new URL(location.href).searchParams.get('pagina');
+    if (paginaInicial) inicial.searchParams.set('pagina', paginaInicial);
+    control.renderizada = inicial.href;
     busquedas.set(resultados.id, { form, cargar });
 
     async function cargar(href) {
@@ -48,8 +57,8 @@
       if (!form.checkValidity()) return;
       const solicitud = new AbortController();
       control.solicitud = solicitud;
-      const url = new URL(href || form.getAttribute('action') || location.pathname, location.href);
-      if (!href) url.search = new URLSearchParams(new FormData(form)).toString();
+      const url = urlBusqueda(href);
+      control.enCurso = url.href;
       resultados.setAttribute('aria-busy', 'true');
       if (estado) estado.textContent = 'Buscando…';
       try {
@@ -64,6 +73,7 @@
         const nuevos = documento.getElementById(resultados.id);
         if (!nuevos) throw new Error();
         resultados.innerHTML = nuevos.innerHTML;
+        control.renderizada = url.href;
         const avisos = document.querySelector('[data-global-messages]');
         const nuevosAvisos = documento.querySelector('[data-global-messages]');
         if (avisos && nuevosAvisos) avisos.innerHTML = nuevosAvisos.innerHTML;
@@ -75,12 +85,24 @@
       } catch (error) {
         if (!solicitud.signal.aborted && estado) estado.textContent = 'No se pudo filtrar. Vuelve a intentar.';
       } finally {
-        if (control.solicitud === solicitud) resultados.removeAttribute('aria-busy');
+        if (control.solicitud === solicitud) {
+          resultados.removeAttribute('aria-busy');
+          control.enCurso = null;
+        }
       }
     }
     function programar(event) {
       if (!event.target.name) return;
       clearTimeout(control.timer);
+      const consulta = urlBusqueda().href;
+      if (consulta === control.renderizada) {
+        control.solicitud?.abort();
+        control.enCurso = null;
+        resultados.removeAttribute('aria-busy');
+        if (estado) estado.textContent = '';
+        return;
+      }
+      if (consulta === control.enCurso && !control.solicitud?.signal.aborted) return;
       control.solicitud?.abort();
       control.timer = setTimeout(() => cargar(), event.type === 'change' ? 0 : 220);
     }

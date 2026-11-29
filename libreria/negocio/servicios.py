@@ -82,10 +82,13 @@ def datos_producto(form, *, nuevo=True):
 
 def guardar_producto(db, form, ident=None):
     repo = Productos(db)
-    data = datos_producto(form, nuevo=ident is None)
     obj = repo.obtener(ident) if ident is not None else Producto()
     if obj is None:
         raise ReglaError("No se encontró el producto.")
+    datos = dict(form)
+    if ident is not None:
+        datos['stock_minimo'] = obj.stock_minimo
+    data = datos_producto(datos, nuevo=ident is None)
     existing = repo.por_codigo(data["codigo"])
     if existing and existing.id != ident:
         raise ReglaError("El código del producto ya está registrado.")
@@ -160,20 +163,27 @@ def importar_productos(db, file):
         rows.close()
 
 
-def ajustar_stock(db, producto_id, cantidad, motivo, usuario_id):
+def ajustar_stock(db, producto_id, cantidad, motivo, usuario_id, *, stock_minimo=None,
+                  stock_anterior=None, minimo_anterior=None):
     ident = entero(producto_id, "producto", minimo=1)
     cantidad = entero(cantidad, "cantidad nueva")
-    motivo = texto(motivo, "el motivo", 100)
     producto = Productos(db).bloquear([ident]).get(ident)
     if producto is None:
         raise ReglaError("No se encontró el producto.")
-    if producto.stock == cantidad:
-        raise ReglaError("La cantidad nueva debe ser distinta del stock actual.")
+    minimo = producto.stock_minimo if stock_minimo is None else entero(stock_minimo, 'stock mínimo', minimo=1)
+    if ((stock_anterior is not None and entero(stock_anterior, 'stock anterior') != producto.stock)
+            or (minimo_anterior is not None and entero(minimo_anterior, 'mínimo anterior', minimo=1) != producto.stock_minimo)):
+        raise ReglaError('El stock o el mínimo cambió. Actualiza la búsqueda y vuelve a intentar.')
+    if producto.stock == cantidad and producto.stock_minimo == minimo:
+        raise ReglaError('Modifica el stock o el mínimo antes de guardar.')
+    prefijo = f'Mínimo {producto.stock_minimo} → {minimo}. ' if producto.stock_minimo != minimo else ''
+    motivo = prefijo + texto(motivo, 'el motivo', 100 - len(prefijo))
     db.add(MovimientoStock(
         producto_id=ident, usuario_id=usuario_id, fecha=ahora(), cantidad_anterior=producto.stock,
         cantidad_nueva=cantidad, motivo=motivo,
     ))
     producto.stock = cantidad
+    producto.stock_minimo = minimo
     return producto
 
 

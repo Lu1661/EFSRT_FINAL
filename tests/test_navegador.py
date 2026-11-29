@@ -71,7 +71,7 @@ def test_caja_catalogo_y_administracion_en_escritorio_y_celular(app):
             entrar(admin, origin, "admin")
             expect(admin.get_by_role("heading", name="Inventario de productos")).to_be_visible()
             captura(admin, "inventario-escritorio")
-            admin.get_by_role("link", name="Alertas y reposición").click()
+            admin.get_by_role("link", name="Alertas").click()
             expect(admin.get_by_text("Matemática del colegio").first).to_be_visible()
             admin.get_by_role("link", name="Reportes", exact=True).click()
             expect(admin.get_by_role("heading", name="Reportes de ventas")).to_be_visible()
