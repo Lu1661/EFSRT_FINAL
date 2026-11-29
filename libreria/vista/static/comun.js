@@ -171,6 +171,7 @@
       if (event.key === 'Enter') { event.preventDefault(); if (!resultados.hidden) resultados.querySelector('button')?.click(); }
     });
     document.addEventListener('click', event => { if (!picker.contains(event.target)) ocultar(); });
+    select.addEventListener('change', () => { input.value = ''; dibujar(); ocultar(); });
     dibujar();
   });
 })();

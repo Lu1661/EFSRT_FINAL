@@ -102,15 +102,17 @@ def test_modal_producto_y_tabla_de_ajustes(app, revision_browser, width):
     page.locator('.swal2-confirm').click()
     expect(row.locator('td[data-label="Mínimo"]')).to_have_text('8')
     expect(row.locator('td[data-label="Estado"]')).to_contain_text('Stock bajo')
-    expect(row.locator('td[data-label="Motivo"]')).to_contain_text('Mínimo 5 → 8')
+    assert row.locator('td[data-label="Motivo"]').count() == 0
+    assert page.get_by_text('Ver historial', exact=True).count() == 0
     row.get_by_label('Nuevo stock de Libro editado', exact=True).fill('4')
     row.get_by_role('button', name='Guardar', exact=True).click()
     page.get_by_role('textbox', name='Motivo del ajuste', exact=True).fill('Merma')
     page.locator('.swal2-confirm').click()
     expect(row.locator('td[data-label="Stock"]')).to_have_text('4')
-    row.locator('.adjustment-history summary').click()
-    expect(row.locator('.adjustment-history')).to_contain_text('Conteo físico')
-    expect(row.locator('.adjustment-history')).to_contain_text('Merma')
+    with app.extensions['db_sessions']() as db:
+        movimientos = list(db.scalars(select(MovimientoStock).order_by(MovimientoStock.id)))
+        assert len(movimientos) == 2
+        assert 'Conteo físico' in movimientos[0].motivo and movimientos[1].motivo == 'Merma'
     page.get_by_label('Motivo', exact=True).fill('sin coincidencia')
     expect(page.locator('#ajustes-resultados')).to_contain_text('No se encontraron productos')
     page.get_by_label('Motivo', exact=True).fill('Merma')

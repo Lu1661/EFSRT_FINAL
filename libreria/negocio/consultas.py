@@ -37,11 +37,11 @@ def listar_movimientos(db, pagina):
     return Productos(db).movimientos(pagina)
 
 
-def ajustes_actuales(db, q='', usuario=None, motivo='', pagina=1):
+def ajustes_actuales(db, q='', usuario=None, motivo='', pagina=1, *, incluir_historial=True):
     repo = Productos(db)
     filas, total = repo.ajustes_actuales(q, usuario, motivo, pagina)
     historial = {producto.id: [] for producto, _ in filas}
-    for movimiento in repo.historial_ajustes(list(historial)):
+    for movimiento in repo.historial_ajustes(list(historial)) if incluir_historial else []:
         historial[movimiento.producto_id].append(movimiento)
     return filas, total, historial
 

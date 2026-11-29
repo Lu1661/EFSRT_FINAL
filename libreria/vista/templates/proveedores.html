@@ -1,32 +1,40 @@
 {% extends 'personal.html' %}
 {% block titulo %}Proveedores · Librería Popular{% endblock %}
-{% block contenido %}
-{{ ui.encabezado('Proveedores') }}
-<section class="surface" id="form-proveedor">
-<h2>{{ 'Editar proveedor' if proveedor else 'Nuevo proveedor' }}</h2>{{ ui.error_form(error) }}
-<form method="post" class="form-grid" action="{{ url_for('admin.proveedores', ident=proveedor.id) if proveedor else url_for('admin.proveedores') }}">{{ ui.token() }}
-{{ ui.campo('Nombre','nombre',form.get('nombre',proveedor.nombre if proveedor else ''),required=true,max=100) }}
-{{ ui.campo('Contacto','contacto',form.get('contacto',proveedor.contacto if proveedor else ''),max=100) }}
+{% block recursos %}<script defer src="{{ url_for('static', filename='proveedores.js') }}"></script>{% endblock %}
+{% macro productos_asociados(prefijo, elegidos) %}
 <details class="full-field provider-products">
-<summary>Productos que suministra <span class="muted">(opcional)</span> <span class="selection-count" data-selected-count>{{ seleccion|length }} seleccionados</span></summary>
+<summary>Productos que suministra <span class="muted">(opcional)</span> <span class="selection-count" data-selected-count>{{ elegidos|length }} seleccionados</span></summary>
 {% if opciones %}
 <div class="product-picker" data-product-picker>
-<label class="field"><span>Buscar productos para asociar</span><input class="form-control" type="search" data-picker-search placeholder="Nombre o código" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="opciones-proveedor" aria-expanded="false"></label>
+<label class="field"><span>Buscar productos para asociar</span><input class="form-control" type="search" data-picker-search placeholder="Nombre o código" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="{{ prefijo }}-opciones" aria-expanded="false"></label>
 <select class="form-select" name="producto_id" multiple size="4" data-picker-options aria-label="Productos que suministra">
-{% for prod in opciones %}<option value="{{ prod.id }}" {% if prod.id in seleccion %}selected{% endif %}>{{ prod.codigo }} · {{ prod.nombre }}</option>{% endfor %}
+{% for prod in opciones %}<option value="{{ prod.id }}" {% if prod.id in elegidos %}selected{% endif %}>{{ prod.codigo }} · {{ prod.nombre }}</option>{% endfor %}
 </select>
-<div class="picker-results" id="opciones-proveedor" data-picker-results hidden></div>
+<div class="picker-results" id="{{ prefijo }}-opciones" data-picker-results hidden></div>
 <div class="selected-products" data-picker-selected aria-live="polite"></div>
 </div>
 {% else %}<p class="muted">Registra productos en Inventario para asociarlos al proveedor.</p>{% endif %}
 </details>
-<div class="form-actions"><button class="btn btn-success">Guardar proveedor</button>
-{% if proveedor %}<a class="btn btn-light" href="{{ url_for('admin.proveedores') }}">Cancelar</a>{% endif %}</div>
+{% endmacro %}
+{% macro editar(item, automatico=false) %}
+<button class="btn btn-primary btn-sm" type="button" data-proveedor-editar data-url="{{ url_for('admin.proveedores', ident=item.id) }}"
+data-nombre="{{ item.nombre }}" data-contacto="{{ item.contacto or '' }}" data-productos='{{ item.productos|map(attribute="id")|list|tojson }}'{% if automatico %} hidden data-provider-auto-open{% endif %}>Editar</button>
+{% endmacro %}
+{% block contenido %}
+{{ ui.encabezado('Proveedores') }}
+{% set alta = form if not proveedor else {} %}
+<section class="surface" id="form-proveedor">
+<h2>Nuevo proveedor</h2>{{ ui.error_form(error if not proveedor else '') }}
+<form method="post" class="form-grid" action="{{ url_for('admin.proveedores') }}">{{ ui.token() }}
+{{ ui.campo('Nombre','nombre',alta.get('nombre',''),required=true,max=100) }}
+{{ ui.campo('Contacto','contacto',alta.get('contacto',''),max=100) }}
+{{ productos_asociados('nuevo-proveedor', seleccion if not proveedor else []) }}
+<div class="form-actions"><button class="btn btn-success">Guardar proveedor</button></div>
 </form>
 </section>
 <section class="surface">
 <h2>Proveedores registrados</h2>
-<form class="filters" action="{{ url_for('admin.proveedores') }}" data-live-search="proveedores-resultados">
+<form class="filters" id="buscar-proveedores" action="{{ url_for('admin.proveedores') }}" data-live-search="proveedores-resultados">
 {{ ui.campo('Buscar proveedor','q',q,type='search',max=100) }}<span class="live-search-status" data-search-status role="status"></span>
 </form>
 <div id="proveedores-resultados" data-live-results>
@@ -34,9 +42,21 @@
 <table class="stack-table"><thead><tr><th>Nombre</th><th>Contacto</th><th>Acciones</th></tr></thead><tbody>
 {% for item in proveedores %}<tr>
 <td data-label="Nombre"><strong>{{ item.nombre }}</strong></td><td data-label="Contacto">{{ item.contacto or '—' }}</td>
-<td data-label="Acciones"><a class="btn btn-primary btn-sm" href="{{ url_for('admin.proveedores', ident=item.id) }}#form-proveedor">Editar</a></td>
+<td data-label="Acciones">{{ editar(item) }}</td>
 </tr>{% endfor %}</tbody></table>
 {% else %}{{ ui.vacio('No se encontraron proveedores.') }}{% endif %}
 </div>
 </section>
+{% if proveedor %}{{ editar(proveedor, true) }}{% endif %}
+<dialog class="client-dialog" data-provider-dialog aria-labelledby="editar-proveedor-titulo">
+<div class="dialog-header"><h2 id="editar-proveedor-titulo">Editar proveedor</h2><button class="message-close" type="button" data-close-provider aria-label="Cerrar edición de proveedor">×</button></div>
+<form method="post" class="dialog-body form-stack" data-provider-form>
+{{ ui.token() }}
+<div class="message danger" data-provider-error data-message role="alert" hidden><span data-message-text></span><button class="message-close" type="button" data-dismiss-message aria-label="Cerrar mensaje">×</button></div>
+{{ ui.campo('Nombre del proveedor','nombre',required=true,max=100) }}
+{{ ui.campo('Contacto del proveedor','contacto',max=100) }}
+{{ productos_asociados('editar-proveedor', []) }}
+<div class="dialog-actions"><button class="btn btn-light" type="button" data-close-provider>Cancelar</button><button class="btn btn-success" type="submit">Guardar cambios</button></div>
+</form>
+</dialog>
 {% endblock %}

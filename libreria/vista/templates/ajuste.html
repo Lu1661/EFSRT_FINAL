@@ -16,19 +16,14 @@
 </form>
 <div id="ajustes-resultados" data-live-results>
 {% if filas %}<div class="stock-table-wrap">
-<table class="stack-table stock-adjustment-table"><thead><tr><th>Fecha</th><th>Producto</th><th>Usuario</th><th>Stock</th><th>Mínimo</th><th>Estado</th><th>Motivo</th><th>Actualizar</th></tr></thead><tbody>
+<table class="stack-table stock-adjustment-table"><thead><tr><th>Fecha</th><th>Producto</th><th>Usuario</th><th>Stock</th><th>Mínimo</th><th>Estado</th><th>Actualizar</th></tr></thead><tbody>
 {% for producto, ultimo in filas %}{% set clave, etiqueta = disponibilidad(producto) %}{% set form_id = 'ajuste-producto-' ~ producto.id %}
 <tr data-stock-row="{{ producto.id }}">
 <td data-label="Fecha">{{ ultimo.fecha.strftime('%d/%m/%Y %H:%M') if ultimo else '—' }}</td>
-<td data-label="Producto"><strong>{{ producto.nombre }}</strong><small class="code product-code">{{ producto.codigo }}</small>
-{% if historial[producto.id] %}
-<details class="adjustment-history"><summary>Ver historial</summary><ul>
-{% for movimiento in historial[producto.id] %}<li><strong>{{ movimiento.fecha.strftime('%d/%m/%Y %H:%M') }} · {{ movimiento.usuario.nombre }}</strong><span>Stock {{ movimiento.cantidad_anterior }} → {{ movimiento.cantidad_nueva }}. {{ movimiento.motivo }}</span></li>{% endfor %}
-</ul></details>{% endif %}</td>
+<td data-label="Producto"><strong>{{ producto.nombre }}</strong><small class="code product-code">{{ producto.codigo }}</small></td>
 <td data-label="Usuario">{{ ultimo.usuario.nombre if ultimo else 'Sin ajustes' }}</td>
 <td data-label="Stock">{{ producto.stock }}</td><td data-label="Mínimo">{{ producto.stock_minimo }}</td>
 <td data-label="Estado">{{ ui.estado(clave,'Stock bajo' if clave == 'bajo' else etiqueta) }}</td>
-<td data-label="Motivo">{{ ultimo.motivo if ultimo else '—' }}</td>
 <td data-label="Actualizar"><form id="{{ form_id }}" class="stock-update-controls" method="post" action="{{ url_for('admin.ajuste') }}" data-stock-form>
 {{ ui.token() }}<input type="hidden" name="producto_id" value="{{ producto.id }}">
 <input type="hidden" name="stock_anterior" value="{{ producto.stock }}"><input type="hidden" name="minimo_anterior" value="{{ producto.stock_minimo }}">

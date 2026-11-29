@@ -123,8 +123,8 @@ def ajuste():
     usuario = numero_positivo(request.args.get('usuario'))
     motivo = request.args.get('motivo', '').strip()[:100]
     pagina = numero_pagina()
-    filas, total, historial = consultas.ajustes_actuales(g.db, q, usuario, motivo, pagina)
-    return render_template("ajuste.html", filas=filas, historial=historial, total=total, pagina=pagina, limite=LIMITE,
+    filas, total, _ = consultas.ajustes_actuales(g.db, q, usuario, motivo, pagina, incluir_historial=False)
+    return render_template("ajuste.html", filas=filas, total=total, pagina=pagina, limite=LIMITE,
                            q=q, seleccionado=usuario, motivo=motivo, usuarios=consultas.listar_usuarios(g.db),
                            error=error), 400 if error else 200
 
@@ -154,13 +154,22 @@ def proveedores(ident=None):
     error = ""
     seleccion = {item.id for item in obj.productos} if obj else set()
     if request.method == "POST":
-        raw_ids = request.form.getlist("producto_id")
-        seleccion = {numero_positivo(raw) for raw in raw_ids}
+        form = request.get_json(silent=True) if request.is_json else request.form
+        if request.is_json and (not isinstance(form, dict) or not isinstance(form.get('producto_id', []), list)):
+            return {"error": "Los datos del proveedor no son válidos."}, 400
+        if request.is_json and ident is None:
+            return {"error": "Selecciona el proveedor que deseas editar."}, 400
+        raw_ids = form.get('producto_id', []) if request.is_json else form.getlist("producto_id")
+        seleccion = {numero_positivo(str(raw)) for raw in raw_ids}
         try:
-            escribir(g.db, lambda: servicios.guardar_proveedor(g.db, request.form, raw_ids, ident))
+            registro = escribir(g.db, lambda: servicios.guardar_proveedor(g.db, form, raw_ids, ident))
             flash("Proveedor guardado.", "success")
+            if request.is_json:
+                return {"proveedor": {"id": registro.id, "nombre": registro.nombre}}
             return redirect(url_for("admin.proveedores"))
         except ReglaError as exc:
+            if request.is_json:
+                return {"error": str(exc)}, 400
             error = str(exc)
     return render_template("proveedores.html", proveedores=consultas.listar_proveedores(g.db, q),
                            opciones=consultas.opciones_productos(g.db), proveedor=obj,
