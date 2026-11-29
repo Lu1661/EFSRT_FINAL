@@ -11,7 +11,9 @@
 <label class="field"><span>Usuario</span><select class="form-select" name="usuario" aria-label="Usuario del ajuste"><option value="">Todos</option>
 {% for usuario in usuarios %}<option value="{{ usuario.id }}" {% if usuario.id == seleccionado %}selected{% endif %}>{{ usuario.nombre }}</option>{% endfor %}
 </select></label>
-{{ ui.campo('Motivo','motivo',motivo,type='search',max=100) }}
+<label class="field"><span>Estado</span><select class="form-select" name="estado" aria-label="Estado del stock"><option value="">Todos</option>
+{% for clave,nombre in [('normal','Disponible'),('bajo','Stock bajo'),('agotado','Agotado')] %}<option value="{{ clave }}" {% if clave == estado %}selected{% endif %}>{{ nombre }}</option>{% endfor %}
+</select></label>
 <span class="live-search-status" data-search-status role="status"></span>
 </form>
 <div id="ajustes-resultados" data-live-results>

@@ -121,11 +121,11 @@ def ajuste():
         producto = consultas.obtener_producto(g.db, seleccionado)
         q = producto.codigo if producto else ''
     usuario = numero_positivo(request.args.get('usuario'))
-    motivo = request.args.get('motivo', '').strip()[:100]
+    estado = request.args.get('estado', '')
     pagina = numero_pagina()
-    filas, total, _ = consultas.ajustes_actuales(g.db, q, usuario, motivo, pagina, incluir_historial=False)
+    filas, total, _ = consultas.ajustes_actuales(g.db, q, usuario, estado, pagina, incluir_historial=False)
     return render_template("ajuste.html", filas=filas, total=total, pagina=pagina, limite=LIMITE,
-                           q=q, seleccionado=usuario, motivo=motivo, usuarios=consultas.listar_usuarios(g.db),
+                           q=q, seleccionado=usuario, estado=estado, usuarios=consultas.listar_usuarios(g.db),
                            error=error), 400 if error else 200
 
 

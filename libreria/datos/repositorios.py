@@ -80,7 +80,7 @@ class Productos:
         ).order_by(MovimientoStock.fecha.desc(), MovimientoStock.id.desc())
         return paginar(self.db, stmt, pagina, 24)
 
-    def ajustes_actuales(self, q='', usuario=None, motivo='', pagina=1, limite=24):
+    def ajustes_actuales(self, q='', usuario=None, estado='', pagina=1, limite=24):
         ultimos = select(MovimientoStock.producto_id, func.max(MovimientoStock.id).label('ultimo_id')).group_by(
             MovimientoStock.producto_id).subquery()
         stmt = select(Producto, MovimientoStock).outerjoin(ultimos, ultimos.c.producto_id == Producto.id).outerjoin(
@@ -89,8 +89,13 @@ class Productos:
             stmt = stmt.where(or_(Producto.nombre.contains(q, autoescape=True), Producto.codigo.contains(q, autoescape=True)))
         if usuario is not None:
             stmt = stmt.where(MovimientoStock.usuario_id == usuario)
-        if motivo:
-            stmt = stmt.where(MovimientoStock.motivo.contains(motivo, autoescape=True))
+        estados = {
+            'agotado': Producto.stock == 0,
+            'bajo': (Producto.stock > 0) & (Producto.stock <= Producto.stock_minimo),
+            'normal': Producto.stock > Producto.stock_minimo,
+        }
+        if estado in estados:
+            stmt = stmt.where(estados[estado])
         total = self.db.scalar(select(func.count()).select_from(stmt.order_by(None).subquery()))
         filas = self.db.execute(stmt.order_by(Producto.nombre, Producto.id).offset((pagina - 1) * limite).limit(limite)).all()
         return filas, total

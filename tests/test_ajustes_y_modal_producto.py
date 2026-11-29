@@ -10,6 +10,26 @@ from test_navegador import entrar
 from test_revision_final import revision_browser
 
 
+@pytest.mark.parametrize('estado, esperados', [('', {1, 2, 3}), ('normal', {1}), ('bajo', {2}), ('agotado', {3})])
+def test_filtro_estado_incluye_productos_sin_ajustes_y_minimo_exacto(app, estado, esperados):
+    with app.extensions['db_sessions'].begin() as db:
+        db.get(Producto, 2).stock = 5
+        db.add(Producto(id=3, codigo='CERO', nombre='Producto agotado', categoria='Libros',
+                        precio='3.00', stock=0, stock_minimo=5))
+    with app.extensions['db_sessions']() as db:
+        filas, total, _ = consultas.ajustes_actuales(db, estado=estado, incluir_historial=False)
+        assert {producto.id for producto, _ in filas} == esperados
+        assert total == len(esperados)
+        assert all(movimiento is None for _, movimiento in filas)
+    client = app.test_client()
+    login(client, 'admin')
+    response = client.get('/administrador/ajuste', query_string=dict(estado=estado, motivo='Filtro retirado'))
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert 'name="motivo"' not in html
+    assert {ident for ident in (1, 2, 3) if f'data-stock-row="{ident}"' in html} == esperados
+
+
 def guardar_ajuste(client, **cambios):
     csrf = token_csrf(client, '/administrador/ajuste')
     datos = dict(producto_id=1, cantidad=6, stock_minimo=8, stock_anterior=6, minimo_anterior=5, motivo='Conteo físico')
@@ -30,10 +50,10 @@ def test_actualizar_minimo_conserva_historial_y_pedido_por_proveedor(app):
     assert 'Proveedor asociado,Contacto,L-TEST,Matemática del colegio,6,26' in client.get('/administrador/alertas?exportar=1').get_data(as_text=True)
     assert guardar_ajuste(client, cantidad=4, minimo_anterior=8, motivo='Merma').status_code == 200
     with app.extensions['db_sessions']() as db:
-        rows, total, historial = consultas.ajustes_actuales(db, 'L-TEST', 1, 'Merma')
+        rows, total, historial = consultas.ajustes_actuales(db, 'L-TEST', 1, 'bajo')
         assert total == 1 and len(historial[1]) == 2
         assert rows[0][1].motivo == 'Merma'
-        assert consultas.ajustes_actuales(db, 'L-TEST', 1, 'Conteo')[1] == 0
+        assert consultas.ajustes_actuales(db, 'L-TEST', 1, 'normal')[1] == 0
         assert consultas.ajustes_actuales(db, '', 2, '')[1] == 0
 
 
@@ -113,9 +133,10 @@ def test_modal_producto_y_tabla_de_ajustes(app, revision_browser, width):
         movimientos = list(db.scalars(select(MovimientoStock).order_by(MovimientoStock.id)))
         assert len(movimientos) == 2
         assert 'Conteo físico' in movimientos[0].motivo and movimientos[1].motivo == 'Merma'
-    page.get_by_label('Motivo', exact=True).fill('sin coincidencia')
+    assert page.locator('#buscar-ajustes [name=motivo]').count() == 0
+    page.get_by_label('Estado del stock', exact=True).select_option('normal')
     expect(page.locator('#ajustes-resultados')).to_contain_text('No se encontraron productos')
-    page.get_by_label('Motivo', exact=True).fill('Merma')
+    page.get_by_label('Estado del stock', exact=True).select_option('bajo')
     expect(row).to_be_visible()
     page.get_by_label('Usuario del ajuste', exact=True).select_option('2')
     expect(page.locator('#ajustes-resultados')).to_contain_text('No se encontraron productos')
