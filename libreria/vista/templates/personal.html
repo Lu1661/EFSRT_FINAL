@@ -39,7 +39,7 @@
 <form class="logout" method="post" action="{{ url_for('panel.salir') }}">{{ ui.token() }}<button type="submit" class="btn btn-danger">Cerrar sesión</button></form>
 </aside>
 <main class="staff-main" id="contenido">
-{% include 'mensajes.html' %}
+<div data-global-messages>{% include 'mensajes.html' %}</div>
 {% block contenido %}{% endblock %}
 </main>
 </div>

@@ -2,8 +2,8 @@
 {% macro campo(etiqueta, nombre, value='', type='text', required=false, max=0, step='', min='', autocomplete='', readonly=false) %}
 <label class="field"><span>{{ etiqueta }}</span>
 <input class="form-control" name="{{ nombre }}" type="{{ type }}" value="{{ value if value is not none else '' }}"
-{% if required %}required{% endif %}{% if max %}maxlength="{{ max }}"{% endif %}{% if step %}step="{{ step }}"{% endif %}
-{% if min != '' %}min="{{ min }}"{% endif %}{% if autocomplete %}autocomplete="{{ autocomplete }}"{% endif %}{% if readonly %}readonly{% endif %}></label>
+{% if required %} required{% endif %}{% if max %} maxlength="{{ max }}"{% endif %}{% if step %} step="{{ step }}"{% endif %}
+{% if min != '' %} min="{{ min }}"{% endif %}{% if autocomplete %} autocomplete="{{ autocomplete }}"{% endif %}{% if readonly %} readonly{% endif %}></label>
 {% endmacro %}
 {% macro opciones(etiqueta, nombre, values, seleccionado='', extra='', required=false) %}
 <label class="field"><span>{{ etiqueta }}</span><select class="form-select" name="{{ nombre }}"{% if required %} required{% endif %}>
@@ -41,9 +41,9 @@
 {% set paginas = (total + limite - 1) // limite %}
 {% if paginas > 1 or pagina > 1 %}
 <nav class="pager" aria-label="Páginas">
-{% if pagina > 1 %}<a class="btn btn-light" href="{{ pagina_url(pagina - 1) }}">Anterior</a>{% endif %}
+{% if pagina > 1 %}<a class="btn btn-light" data-page href="{{ pagina_url(pagina - 1) }}">Anterior</a>{% endif %}
 <span>Página {{ pagina }} de {{ paginas }}</span>
-{% if pagina < paginas %}<a class="btn btn-light" href="{{ pagina_url(pagina + 1) }}">Siguiente</a>{% endif %}
+{% if pagina < paginas %}<a class="btn btn-light" data-page href="{{ pagina_url(pagina + 1) }}">Siguiente</a>{% endif %}
 </nav>
 {% endif %}
 {% endmacro %}

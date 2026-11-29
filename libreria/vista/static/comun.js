@@ -35,14 +35,120 @@
   function normalizar(value) {
     return value.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   }
-  const buscador = document.querySelector('[data-filtrar-opciones]');
-  if (buscador) {
-    const opciones = Array.from(document.querySelectorAll('[data-opcion]'), etiqueta => ({
-      etiqueta, texto: normalizar(etiqueta.textContent),
-    }));
-    buscador.addEventListener('input', () => {
-      const filtro = normalizar(buscador.value.trim());
-      opciones.forEach(({ etiqueta, texto }) => { etiqueta.hidden = !texto.includes(filtro); });
+  const busquedas = new Map();
+  document.querySelectorAll('form[data-live-search]').forEach(form => {
+    const resultados = document.getElementById(form.dataset.liveSearch);
+    const estado = form.querySelector('[data-search-status]');
+    const control = { timer: undefined, solicitud: undefined };
+    busquedas.set(resultados.id, { form, cargar });
+
+    async function cargar(href) {
+      clearTimeout(control.timer);
+      control.solicitud?.abort();
+      if (!form.checkValidity()) return;
+      const solicitud = new AbortController();
+      control.solicitud = solicitud;
+      const url = new URL(href || form.getAttribute('action') || location.pathname, location.href);
+      if (!href) url.search = new URLSearchParams(new FormData(form)).toString();
+      resultados.setAttribute('aria-busy', 'true');
+      if (estado) estado.textContent = 'Buscando…';
+      try {
+        const respuesta = await fetch(url, { signal: solicitud.signal, credentials: 'same-origin' });
+        if (respuesta.redirected && new URL(respuesta.url).pathname === '/login') {
+          location.assign(respuesta.url);
+          return;
+        }
+        if (respuesta.status >= 500) throw new Error();
+        const documento = new DOMParser().parseFromString(await respuesta.text(), 'text/html');
+        if (solicitud.signal.aborted) return;
+        const nuevos = documento.getElementById(resultados.id);
+        if (!nuevos) throw new Error();
+        resultados.innerHTML = nuevos.innerHTML;
+        const avisos = document.querySelector('[data-global-messages]');
+        const nuevosAvisos = documento.querySelector('[data-global-messages]');
+        if (avisos && nuevosAvisos) avisos.innerHTML = nuevosAvisos.innerHTML;
+        const visible = new URL(location.href);
+        visible.search = url.search;
+        history.replaceState(null, '', visible);
+        document.dispatchEvent(new CustomEvent('live-results-updated', { detail: { id: resultados.id } }));
+        if (estado) estado.textContent = '';
+      } catch (error) {
+        if (!solicitud.signal.aborted && estado) estado.textContent = 'No se pudo filtrar. Vuelve a intentar.';
+      } finally {
+        if (control.solicitud === solicitud) resultados.removeAttribute('aria-busy');
+      }
+    }
+    function programar(event) {
+      if (!event.target.name) return;
+      clearTimeout(control.timer);
+      control.solicitud?.abort();
+      control.timer = setTimeout(() => cargar(), event.type === 'change' ? 0 : 220);
+    }
+    form.addEventListener('input', programar);
+    form.addEventListener('change', programar);
+    form.addEventListener('submit', event => { event.preventDefault(); cargar(); });
+  });
+  document.addEventListener('click', event => {
+    const enlace = event.target.closest('[data-live-results] a[data-page]');
+    if (!enlace || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    const busqueda = busquedas.get(enlace.closest('[data-live-results]').id);
+    if (busqueda) { event.preventDefault(); busqueda.cargar(enlace.href); }
+  });
+
+  document.querySelectorAll('[data-product-picker]').forEach(picker => {
+    const input = picker.querySelector('[data-picker-search]');
+    const select = picker.querySelector('[data-picker-options]');
+    const resultados = picker.querySelector('[data-picker-results]');
+    const seleccionados = picker.querySelector('[data-picker-selected]');
+    const cantidad = picker.closest('details').querySelector('[data-selected-count]');
+    const opciones = Array.from(select.options);
+    select.hidden = true;
+
+    function ocultar() { resultados.hidden = true; input.setAttribute('aria-expanded', 'false'); }
+    function dibujar() {
+      seleccionados.replaceChildren();
+      const elegidos = opciones.filter(opcion => opcion.selected);
+      cantidad.textContent = elegidos.length + ' seleccionados';
+      if (!elegidos.length) {
+        const vacio = document.createElement('span');
+        vacio.className = 'muted'; vacio.textContent = 'Sin productos asociados.';
+        seleccionados.append(vacio);
+      }
+      elegidos.forEach(opcion => {
+        const etiqueta = document.createElement('span');
+        etiqueta.className = 'selected-product';
+        const texto = document.createElement('span'); texto.textContent = opcion.textContent;
+        const quitar = document.createElement('button');
+        quitar.type = 'button'; quitar.textContent = '×';
+        quitar.setAttribute('aria-label', 'Quitar ' + opcion.textContent);
+        quitar.addEventListener('click', () => { opcion.selected = false; dibujar(); input.focus(); });
+        etiqueta.append(texto, quitar); seleccionados.append(etiqueta);
+      });
+    }
+    function buscar() {
+      const filtro = normalizar(input.value.trim());
+      const coincidencias = opciones.filter(opcion => !opcion.selected && normalizar(opcion.textContent).includes(filtro)).slice(0, 6);
+      resultados.replaceChildren();
+      coincidencias.forEach(opcion => {
+        const boton = document.createElement('button');
+        boton.type = 'button'; boton.className = 'search-option'; boton.textContent = opcion.textContent;
+        boton.addEventListener('click', () => { opcion.selected = true; input.value = ''; dibujar(); ocultar(); input.focus(); ocultar(); });
+        resultados.append(boton);
+      });
+      if (!coincidencias.length) {
+        const texto = document.createElement('p'); texto.textContent = 'No hay más productos para esta búsqueda.';
+        resultados.append(texto);
+      }
+      resultados.hidden = false; input.setAttribute('aria-expanded', 'true');
+    }
+    input.addEventListener('input', buscar);
+    input.addEventListener('focus', buscar);
+    input.addEventListener('keydown', event => {
+      if (event.key === 'Escape') ocultar();
+      if (event.key === 'ArrowDown') { event.preventDefault(); resultados.querySelector('button')?.focus(); }
+      if (event.key === 'Enter') { event.preventDefault(); if (!resultados.hidden) resultados.querySelector('button')?.click(); }
     });
-  }
+    document.addEventListener('click', event => { if (!picker.contains(event.target)) ocultar(); });
+    dibujar();
+  });
 })();

@@ -88,11 +88,14 @@ class Clientes:
     def obtener(self, ident):
         return self.db.get(Cliente, ident)
 
-    def duplicado(self, nombre, telefono):
+    def duplicado(self, nombre, telefono, ident=None):
         criteria = [Cliente.nombre == nombre]
         if telefono:
             criteria.append(Cliente.telefono == telefono)
-        return self.db.scalar(select(Cliente).where(or_(*criteria)).order_by(Cliente.id))
+        stmt = select(Cliente).where(or_(*criteria))
+        if ident is not None:
+            stmt = stmt.where(Cliente.id != ident)
+        return self.db.scalar(stmt.order_by(Cliente.id))
 
     def listar(self, q="", tipo=""):
         stmt = select(Cliente)

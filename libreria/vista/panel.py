@@ -131,7 +131,7 @@ def clientes():
             cliente, nuevo = escribir(g.db, lambda: servicios.guardar_cliente(g.db, request.form))
             flash("Cliente registrado." if nuevo else "El cliente ya estaba registrado.",
                   "success" if nuevo else "warning")
-            return redirect(url_for("panel.cliente", ident=cliente.id))
+            return redirect(url_for("panel.clientes"))
         except ReglaError as exc:
             error = str(exc)
     lista = consultas.listar_clientes(g.db, q, tipo)
@@ -139,12 +139,24 @@ def clientes():
                            form=request.form, whatsapp=servicios.whatsapp), 400 if error else 200
 
 
-@panel.get("/clientes/<int:ident>")
+@panel.route("/clientes/<int:ident>", methods=["GET", "POST"])
 @requiere(*ROLES)
 def cliente(ident):
     obj = consultas.obtener_cliente(g.db, ident)
     if not obj:
+        if request.method == "POST":
+            return {"error": "No se encontró el cliente."}, 404
         abort(404)
+    if request.method == "POST":
+        form = request.get_json(silent=True)
+        if not isinstance(form, dict):
+            return {"error": "Los datos del cliente no son válidos."}, 400
+        try:
+            obj = escribir(g.db, lambda: servicios.actualizar_cliente(g.db, form, ident))
+        except ReglaError as exc:
+            return {"error": str(exc)}, 400
+        flash("Cliente actualizado.", "success")
+        return {"cliente": {"id": obj.id, "nombre": obj.nombre, "tipo": obj.tipo, "telefono": obj.telefono or ""}}
     pagina = numero_pagina()
     ventas, total = consultas.historial(g.db, pagina, cliente=ident)
     return render_template("cliente.html", cliente=obj, ventas=ventas, total=total, pagina=pagina,

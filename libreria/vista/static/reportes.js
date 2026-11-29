@@ -1,8 +1,12 @@
 (() => {
+  let grafico;
+  function dibujar() {
+  grafico?.destroy();
+  grafico = undefined;
   const canvas = document.querySelector('#ventas-chart');
   if (!canvas || !window.Chart) return;
   const data = JSON.parse(document.querySelector('#ventas-datos').textContent);
-  new Chart(canvas, {
+  grafico = new Chart(canvas, {
     type: 'bar',
     data: {
       labels: data.map(row => row.fecha.split('-').slice(1).reverse().join('/')),
@@ -14,4 +18,7 @@
       plugins: { legend: { display: false } },
     },
   });
+  }
+  document.addEventListener('live-results-updated', event => { if (event.detail.id === 'reportes-resultados') dibujar(); });
+  dibujar();
 })();

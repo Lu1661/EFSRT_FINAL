@@ -1,28 +1,48 @@
 {% extends 'personal.html' %}
 {% block titulo %}Clientes y mayoristas · Librería Popular{% endblock %}
+{% block recursos %}<script defer src="{{ url_for('static', filename='clientes.js') }}"></script>{% endblock %}
 {% block contenido %}
-{% call ui.encabezado('Clientes y mayoristas') %}<a class="btn btn-primary jump-action" href="#nuevo-cliente">+ Nuevo cliente</a>{% endcall %}
-<section class="surface">
-<form class="filters">
-{{ ui.campo('Nombre o teléfono','q',q,type='search',max=100) }}
-{{ ui.opciones('Tipo','tipo',tipos_cliente,tipo,extra='Todos') }}<button class="btn btn-light">Buscar</button>
-</form>
-{% if clientes %}
-<table class="stack-table cliente-lista"><thead><tr><th>Nombre</th><th>Tipo</th><th>Teléfono</th><th>Contacto</th></tr></thead><tbody>
-{% for item in clientes %}<tr>
-<td data-label="Nombre"><a class="row-link" href="{{ url_for('panel.cliente', ident=item.id) }}">{{ item.nombre }}</a></td>
-<td data-label="Tipo">{{ item.tipo }}</td><td data-label="Teléfono">{{ item.telefono or '—' }}</td>
-<td data-label="Contacto">{% if whatsapp(item.telefono) %}<a class="btn btn-success btn-sm" href="{{ whatsapp(item.telefono) }}" target="_blank" rel="noopener noreferrer">WhatsApp</a>{% else %}—{% endif %}</td>
-</tr>{% endfor %}</tbody></table>
-{% else %}{{ ui.vacio('No se encontraron clientes.') }}{% endif %}
-</section>
+{{ ui.encabezado('Clientes y mayoristas') }}
 <section class="surface" id="nuevo-cliente">
 <h2>Nuevo cliente</h2>{{ ui.error_form(error) }}
-<form method="post" class="form-grid">
+<form method="post" action="{{ url_for('panel.clientes') }}" class="form-grid">
 {{ ui.token() }}{{ ui.campo('Nombre','nombre',form.get('nombre',''),required=true,max=100) }}
 {{ ui.opciones('Tipo','tipo',tipos_cliente,form.get('tipo','Minorista')) }}
 {{ ui.campo('Teléfono / WhatsApp','telefono',form.get('telefono',''),type='tel',max=20) }}
 <div class="form-actions"><button class="btn btn-success">Guardar cliente</button></div>
 </form>
 </section>
+<section class="surface">
+<h2>Clientes registrados</h2>
+<form class="filters" id="buscar-clientes" action="{{ url_for('panel.clientes') }}" data-live-search="clientes-resultados">
+{{ ui.campo('Nombre o teléfono','q',q,type='search',max=100) }}
+{{ ui.opciones('Tipo','tipo',tipos_cliente,tipo,extra='Todos') }}
+<span class="live-search-status" data-search-status role="status"></span>
+</form>
+<div id="clientes-resultados" data-live-results>
+{% if clientes %}
+<table class="stack-table cliente-lista"><thead><tr><th>Nombre</th><th>Tipo</th><th>Teléfono</th><th>Contacto</th><th>Editar</th><th>Historial</th></tr></thead><tbody>
+{% for item in clientes %}<tr>
+<td data-label="Nombre"><strong>{{ item.nombre }}</strong></td>
+<td data-label="Tipo">{{ item.tipo }}</td><td data-label="Teléfono">{{ item.telefono or '—' }}</td>
+<td data-label="Contacto">{% if whatsapp(item.telefono) %}<a class="btn btn-success btn-sm" href="{{ whatsapp(item.telefono) }}" target="_blank" rel="noopener noreferrer">WhatsApp</a>{% else %}—{% endif %}</td>
+<td data-label="Editar"><button class="btn btn-primary btn-sm" type="button" data-cliente-editar
+data-url="{{ url_for('panel.cliente', ident=item.id) }}" data-cliente-nombre="{{ item.nombre }}"
+data-cliente-tipo="{{ item.tipo }}" data-cliente-telefono="{{ item.telefono or '' }}">Editar</button></td>
+<td data-label="Historial"><a class="btn btn-light btn-sm" href="{{ url_for('panel.cliente', ident=item.id) }}">Ver historial</a></td>
+</tr>{% endfor %}</tbody></table>
+{% else %}{{ ui.vacio('No se encontraron clientes.') }}{% endif %}
+</div>
+</section>
+<dialog class="client-dialog" data-client-dialog aria-labelledby="editar-cliente-titulo">
+<div class="dialog-header"><h2 id="editar-cliente-titulo">Editar cliente</h2><button class="message-close" type="button" data-close-client aria-label="Cerrar edición de cliente">×</button></div>
+<form method="post" class="dialog-body form-stack" data-client-form>
+{{ ui.token() }}
+<div class="message danger" data-message data-client-error role="alert" hidden><span data-message-text></span><button class="message-close" type="button" data-dismiss-message aria-label="Cerrar mensaje">×</button></div>
+{{ ui.campo('Nombre del cliente','nombre',required=true,max=100) }}
+{{ ui.opciones('Tipo de cliente','tipo',tipos_cliente) }}
+{{ ui.campo('Teléfono del cliente','telefono',type='tel',max=20) }}
+<div class="dialog-actions"><button class="btn btn-light" type="button" data-close-client>Cancelar</button><button class="btn btn-success" type="submit">Guardar cambios</button></div>
+</form>
+</dialog>
 {% endblock %}

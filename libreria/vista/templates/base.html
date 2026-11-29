@@ -15,7 +15,7 @@
 {% block cabecera %}{% endblock %}
 {% block estructura %}
 <main class="simple-main" id="contenido">
-{% include 'mensajes.html' %}
+<div data-global-messages>{% include 'mensajes.html' %}</div>
 {% block cuerpo %}{% endblock %}
 </main>
 {% endblock %}

@@ -217,7 +217,7 @@ def registrar_venta(db, lineas, cliente_id, usuario_id):
     return venta, alertas
 
 
-def guardar_cliente(db, form):
+def datos_cliente(form):
     nombre = texto(form.get("nombre"), "el nombre", 100)
     tipo = opcion(form.get("tipo"), TIPOS_CLIENTE, "un tipo de cliente")
     telefono = texto(form.get("telefono"), "el teléfono", 20, requerido=False) or None
@@ -226,13 +226,31 @@ def guardar_cliente(db, form):
         if not re.fullmatch(r"\+?[0-9]{7,15}", number):
             raise ReglaError("Ingresa un número de teléfono válido.")
         telefono = number[3:] if number.startswith("+51") and len(number) == 12 else number
-    existing = Clientes(db).duplicado(nombre, telefono)
+    return dict(nombre=nombre, tipo=tipo, telefono=telefono)
+
+
+def guardar_cliente(db, form):
+    datos = datos_cliente(form)
+    existing = Clientes(db).duplicado(datos['nombre'], datos['telefono'])
     if existing:
         return existing, False
-    obj = Cliente(nombre=nombre, tipo=tipo, telefono=telefono)
+    obj = Cliente(**datos)
     db.add(obj)
     db.flush()
     return obj, True
+
+
+def actualizar_cliente(db, form, ident):
+    repo = Clientes(db)
+    obj = repo.obtener(ident)
+    if obj is None:
+        raise ReglaError('No se encontró el cliente.')
+    datos = datos_cliente(form)
+    if repo.duplicado(datos['nombre'], datos['telefono'], ident):
+        raise ReglaError('Ya existe otro cliente con ese nombre o teléfono.')
+    obj.nombre, obj.tipo, obj.telefono = datos['nombre'], datos['tipo'], datos['telefono']
+    db.flush()
+    return obj
 
 
 def whatsapp(telefono, mensaje=""):
