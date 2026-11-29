@@ -20,7 +20,7 @@
 {% if grupos %}
 <section class="surface">
 <div class="section-heading"><div><h2>Pedido sugerido por proveedor</h2><p>Completa hasta cuatro veces el mínimo de cada producto.</p></div>
-<a class="btn btn-light mobile-bottom-action" href="{{ url_for('admin.alertas', exportar=1) }}">Exportar pedido sugerido</a></div>
+<a class="btn btn-info mobile-bottom-action" href="{{ url_for('admin.alertas', exportar=1) }}">Exportar pedido sugerido</a></div>
 <div class="cards-grid">
 {% for prov,items in grupos %}
 <article class="small-card"><h3>{{ prov.nombre if prov else 'Sin proveedor' }}</h3>

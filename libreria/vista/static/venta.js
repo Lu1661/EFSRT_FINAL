@@ -29,7 +29,7 @@
 
   function error(mensaje) {
     aviso.hidden = !mensaje;
-    aviso.textContent = mensaje;
+    aviso.querySelector('[data-message-text]').textContent = mensaje;
     if (mensaje) aviso.scrollIntoView({ block: 'nearest' });
   }
 
@@ -46,7 +46,7 @@
       row.append(cell);
     });
     const action = nodo('td', '', 'actions-cell');
-    const quitar = nodo('button', 'Quitar', 'btn btn-light btn-sm');
+    const quitar = nodo('button', 'Quitar', 'btn btn-danger btn-sm');
     quitar.type = 'button';
     quitar.setAttribute('aria-label', 'Quitar ' + linea.nombre);
     quitar.addEventListener('click', () => {
@@ -192,7 +192,8 @@
           title: '¿Confirmar venta?',
           text: 'Total: ' + vista.querySelector('[data-total]').textContent,
           icon: 'question', showCancelButton: true, cancelButtonText: 'Revisar',
-          confirmButtonText: 'Confirmar venta', confirmButtonColor: '#c50049',
+          confirmButtonText: 'Confirmar venta', confirmButtonColor: '#15803d',
+          cancelButtonColor: '#475569', showCloseButton: true, closeButtonAriaLabel: 'Cerrar mensaje',
         });
         if (!dialogo.isConfirmed) return;
       }

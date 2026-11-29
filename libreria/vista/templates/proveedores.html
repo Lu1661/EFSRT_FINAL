@@ -32,7 +32,7 @@
 {% endfor %}</div>
 {% else %}<p class="muted">Registra productos en Inventario para asociarlos al proveedor.</p>{% endif %}
 </fieldset>
-<div class="form-actions"><button class="btn btn-primary">Guardar proveedor</button>
+<div class="form-actions"><button class="btn btn-success">Guardar proveedor</button>
 {% if proveedor %}<a class="btn btn-light" href="{{ url_for('admin.proveedores') }}">Cancelar</a>{% endif %}</div>
 </form></section>
 {% endblock %}

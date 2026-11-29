@@ -4,6 +4,10 @@ from threading import Thread
 from urllib.request import Request, urlopen
 import re
 import ssl
+import secrets
+
+import pymysql
+from pymysql.constants import CLIENT
 
 from sqlalchemy import insert
 from werkzeug.serving import make_server
@@ -12,6 +16,7 @@ from libreria import create_app
 from libreria.config import mysql_config
 from libreria.datos.modelos import Venta
 from libreria.datos.respaldo import respaldo_diario
+from libreria.datos.conexion import conectar
 from libreria.negocio import consultas, servicios
 from test_mysql import login
 
@@ -62,3 +67,35 @@ def test_historial_de_distintos_anos_y_tres_mil_ventas_por_mes(app):
     admin = app.test_client()
     login(admin, "admin")
     assert admin.get("/ventas?desde=2024-11-01&hasta=2024-11-30&pagina=2").status_code == 200
+
+
+def test_restaurar_respaldo_en_otra_base_de_pruebas(app, mysql_engine, tmp_path):
+    url = mysql_engine.url
+    assert url.port != mysql_config().port
+    config = replace(mysql_config(), username=url.username, password=url.password, database=url.database,
+                     host=url.host, port=url.port)
+    dump = respaldo_diario(config, tmp_path).read_text(encoding='utf-8')
+    assert 'CREATE DATABASE' not in dump and '\nUSE ' not in dump
+    name = 'libreria_restore_test_' + secrets.token_hex(6)
+    host = conectar(url.set(database=None))
+    restored = conectar(url.set(database=name))
+    try:
+        with host.begin() as cn:
+            cn.exec_driver_sql(f'CREATE DATABASE `{name}` CHARACTER SET utf8mb4')
+        with pymysql.connect(host=url.host, port=url.port, user=url.username, password=url.password or '',
+                             database=name, charset='utf8mb4', client_flag=CLIENT.MULTI_STATEMENTS) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(dump)
+                while cursor.nextset():
+                    pass
+            connection.commit()
+        for table in ('usuario', 'producto', 'cliente', 'proveedor', 'proveedor_producto',
+                      'venta', 'detalle_venta', 'movimiento_stock'):
+            with mysql_engine.connect() as original, restored.connect() as copy:
+                assert original.exec_driver_sql(f'SELECT * FROM `{table}` ORDER BY 1').fetchall() == copy.exec_driver_sql(
+                    f'SELECT * FROM `{table}` ORDER BY 1').fetchall(), table
+    finally:
+        restored.dispose()
+        with host.begin() as cn:
+            cn.exec_driver_sql(f'DROP DATABASE IF EXISTS `{name}`')
+        host.dispose()

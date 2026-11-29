@@ -2,11 +2,11 @@
 {% set rol = g.usuario.rol %}
 {% macro menu_item(texto, endpoint) %}
 <a href="{{ url_for(endpoint) }}" class="menu-item{% if request.endpoint == endpoint %} current{% endif %}"
-{% if request.endpoint == endpoint %} aria-current="page"{% endif %}><span class="menu-icon" aria-hidden="true">{{ {
- 'panel.venta': '⊕', 'panel.historial': '◷', 'admin.productos': '▤',
- 'admin.ajuste': '⇄', 'admin.alertas': '◇', 'panel.clientes': '♙',
- 'admin.proveedores': '▱', 'admin.usuarios': '♙', 'admin.reportes': '▥',
- 'publico.catalogo': '▣' }.get(endpoint, '·') }}</span>{{ texto }}</a>
+{% if request.endpoint == endpoint %} aria-current="page"{% endif %}><span class="menu-icon" aria-hidden="true">{{ ui.icono({
+ 'panel.venta': 'venta', 'panel.historial': 'historial', 'admin.productos': 'productos',
+ 'admin.ajuste': 'ajuste', 'admin.alertas': 'alertas', 'panel.clientes': 'clientes',
+ 'admin.proveedores': 'proveedores', 'admin.usuarios': 'usuarios', 'admin.reportes': 'reportes',
+ 'publico.catalogo': 'catalogo' }.get(endpoint, 'catalogo')) }}</span>{{ texto }}</a>
 {% endmacro %}
 {% block clase %}personal{% endblock %}
 {% block cabecera %}
@@ -36,7 +36,7 @@
 <span class="menu-label">Cliente</span>
 {{ menu_item('Catálogo público', 'publico.catalogo') }}
 </nav>
-<form class="logout" method="post" action="{{ url_for('panel.salir') }}">{{ ui.token() }}<button type="submit" class="btn btn-light">Cerrar sesión</button></form>
+<form class="logout" method="post" action="{{ url_for('panel.salir') }}">{{ ui.token() }}<button type="submit" class="btn btn-danger">Cerrar sesión</button></form>
 </aside>
 <main class="staff-main" id="contenido">
 {% include 'mensajes.html' %}

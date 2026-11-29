@@ -1,4 +1,9 @@
 (() => {
+  document.addEventListener('click', event => {
+    const cierre = event.target.closest('[data-dismiss-message]');
+    if (cierre) cierre.closest('[data-message]').hidden = true;
+  });
+
   const menu = document.querySelector('#menu-personal');
   const botones = [...document.querySelectorAll('[data-menu]')];
   function menuAbierto(abierto) {

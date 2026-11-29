@@ -40,7 +40,7 @@
 {% else %}<a class="inline-field" href="{{ url_for('admin.ajuste', producto_id=producto.id) }}">Ajustar stock actual ({{ producto.stock }})</a>{% endif %}
 {{ ui.campo('Stock mínimo','stock_minimo',form.get('stock_minimo',producto.stock_minimo if producto else 5),type='number',required=true,min='1') }}
 <label class="check-field"><input class="form-check-input" type="checkbox" name="temporada_escolar" value="1" {% if (form.get('temporada_escolar') == '1' if form else producto and producto.temporada_escolar) %}checked{% endif %}>Temporada escolar</label>
-<div class="form-actions"><button class="btn btn-primary">Guardar producto</button>
+<div class="form-actions"><button class="btn btn-success">Guardar producto</button>
 {% if producto %}<a class="btn btn-light" href="{{ url_for('admin.productos') }}">Cancelar</a>{% endif %}</div>
 </form>
 </section>

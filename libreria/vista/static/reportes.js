@@ -6,7 +6,7 @@
     type: 'bar',
     data: {
       labels: data.map(row => row.fecha.split('-').slice(1).reverse().join('/')),
-      datasets: [{ label: 'Ventas (S/)', data: data.map(row => row.total), backgroundColor: '#c50049', borderRadius: 4, maxBarThickness: 52 }],
+      datasets: [{ label: 'Ventas (S/)', data: data.map(row => row.total), backgroundColor: '#1d4ed8', borderRadius: 5, maxBarThickness: 52 }],
     },
     options: {
       responsive: true, maintainAspectRatio: false, animation: false,

@@ -75,7 +75,7 @@ def test_caja_catalogo_y_administracion_en_escritorio_y_celular(app):
             expect(admin.get_by_text("Matemática del colegio").first).to_be_visible()
             admin.get_by_role("link", name="Reportes", exact=True).click()
             expect(admin.get_by_role("heading", name="Reportes de ventas")).to_be_visible()
-            admin.wait_for_function("!!window.Chart?.getChart(document.querySelector('canvas'))")
+            admin.wait_for_function("() => !!window.Chart?.getChart(document.querySelector('canvas'))")
             captura(admin, "reportes-escritorio")
             admin.set_viewport_size({"width": 390, "height": 844})
             for path in ("inventario", "inventario/ajuste", "inventario/alertas", "usuarios",

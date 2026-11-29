@@ -14,7 +14,7 @@
 {{ ui.campo('Cantidad nueva','cantidad',form.get('cantidad',''),type='number',required=true,min='0') }}
 {{ ui.campo('Motivo','motivo',form.get('motivo',''),required=true,max=100) }}
 {{ ui.campo('Usuario','',g.usuario.nombre,readonly=true) }}{{ ui.campo('Fecha','','Se asigna al guardar',readonly=true) }}
-<div class="form-actions"><button class="btn btn-primary">Guardar ajuste</button><a class="btn btn-light" href="{{ url_for('admin.productos') }}">Cancelar</a></div>
+<div class="form-actions"><button class="btn btn-success">Guardar ajuste</button><a class="btn btn-light" href="{{ url_for('admin.productos') }}">Cancelar</a></div>
 </form></section>
 <section class="surface">
 <h2>Ajustes registrados</h2>

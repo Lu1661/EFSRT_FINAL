@@ -13,10 +13,10 @@
 <label class="field"><span>Producto</span><input class="form-control" type="search" name="q" placeholder="Nombre o código" autocomplete="off" maxlength="120" aria-controls="resultados-venta"></label>
 {{ ui.opciones('Categoría', 'categoria', categorias, extra='Todas') }}
 <label class="field"><span>Cantidad</span><input class="form-control" type="number" name="cantidad" min="1" step="1" value="1" required></label>
-<button class="btn btn-primary" type="submit">Agregar</button>
+<button class="btn btn-success" type="submit">Agregar</button>
 <div class="search-results" id="resultados-venta" data-resultados hidden></div>
 </form>
-<p class="message danger" role="alert" data-error hidden></p>
+<div class="message danger" role="alert" data-error data-message hidden><span data-message-text></span><button class="message-close" type="button" data-dismiss-message aria-label="Cerrar mensaje"><span aria-hidden="true">×</span></button></div>
 <div data-lineas></div>
 </section>
 <aside class="surface sale-summary">
@@ -25,7 +25,8 @@
 <label class="field"><span>Cliente (opcional)</span><select class="form-select" data-cliente><option value="">Sin cliente</option>
 {% for cliente in clientes %}<option value="{{ cliente.id }}">{{ cliente.nombre }} ({{ cliente.tipo }})</option>{% endfor %}</select></label>
 <div class="sale-controls"><div class="sale-total"><span>Total</span><strong data-total aria-live="polite">S/ 0.00</strong></div>
-<button class="btn btn-primary w-100" data-confirmar-venta type="button" disabled>Confirmar venta</button>
+<button class="btn btn-success w-100" data-confirmar-venta type="button" disabled>Confirmar venta</button>
+</div>
 </aside>
 </div>
 {% endblock %}

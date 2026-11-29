@@ -5,9 +5,7 @@
 {% block recursos %}<script defer src="{{ url_for('static', filename='catalogo.js') }}"></script>{% endblock %}
 {% block cuerpo %}
 <div class="catalog-shell" data-catalogo data-api="{{ url_for('publico.buscar') }}" data-limite="{{ limite }}">
-<div class="page-heading"><div><h1>Catálogo de productos</h1><p>Libros y útiles de escritorio</p></div>
-
-</div>
+<div class="page-heading catalog-heading"><div><span class="overline">Librería Popular</span><h1>Catálogo de productos</h1><p>Libros y útiles de escritorio</p></div><div class="catalog-illustration" aria-hidden="true">{{ ui.icono('catalogo') }}</div></div>
 <form class="filters catalog-filters" role="search">
 <label class="field"><span>Buscar productos</span><input type="search" class="form-control" name="q" maxlength="120" placeholder="Nombre o código" value="{{ q }}"></label>
 <div class="category-pills" aria-label="Categorías">

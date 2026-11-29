@@ -13,7 +13,7 @@
 </div></fieldset>
 {{ ui.campo('Fecha de referencia','fecha',fecha,type='date',required=true) }}
 <button class="btn btn-primary">Generar reporte</button>
-{% if data %}<a class="btn btn-light mobile-bottom-action" href="{{ url_for('admin.reportes', periodo=periodo, fecha=fecha, exportar=1) }}">Exportar CSV</a>{% endif %}
+{% if data %}<a class="btn btn-info mobile-bottom-action" href="{{ url_for('admin.reportes', periodo=periodo, fecha=fecha, exportar=1) }}">Exportar CSV</a>{% endif %}
 </form>
 {{ ui.error_form(error) }}
 {% if data %}<p class="muted periodo-fechas">{{ data.desde.strftime('%d/%m/%Y') }} al {{ data.hasta.strftime('%d/%m/%Y') }}</p>{% endif %}

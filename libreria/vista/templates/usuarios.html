@@ -23,7 +23,7 @@
 {{ ui.opciones('Rol','rol',roles,form.get('rol',usuario.rol if usuario else 'Vendedor')) }}
 <label class="check-field"><input class="form-check-input" type="checkbox" name="activo" value="1"
 {% if (form.get('activo') == '1' if form.get('accion') == 'guardar' else (usuario.activo if usuario else true)) %}checked{% endif %}> Usuario activo</label>
-<div class="form-actions"><button class="btn btn-primary" name="accion" value="guardar">Guardar usuario</button>
+<div class="form-actions"><button class="btn btn-success" name="accion" value="guardar">Guardar usuario</button>
 {% if usuario %}<a class="btn btn-light" href="{{ url_for('admin.usuarios') }}">Cancelar</a>{% endif %}</div>
 </form>
 </section>
@@ -32,7 +32,7 @@
 <form method="post" class="filters">
 {{ ui.token() }}
 {{ ui.campo('Nueva contraseña','password',type='password',required=true,max=128,autocomplete='new-password') }}
-<button class="btn btn-primary" name="accion" value="clave">Restablecer</button>
+<button class="btn btn-danger" name="accion" value="clave">Restablecer</button>
 </form></section>
 {% endif %}
 {% endblock %}

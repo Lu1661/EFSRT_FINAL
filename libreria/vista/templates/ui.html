@@ -15,7 +15,27 @@
 <div class="page-heading"><div><h1>{{ titulo }}</h1>{% if detalle %}<p>{{ detalle }}</p>{% endif %}</div>{{ caller() if caller is defined else '' }}</div>
 {% endmacro %}
 {% macro vacio(mensaje) %}<p class="empty-state">{{ mensaje }}</p>{% endmacro %}
-{% macro error_form(mensaje) %}{% if mensaje %}<p class="message danger" role="alert">{{ mensaje }}</p>{% endif %}{% endmacro %}
+{% macro aviso(mensaje, tipo='danger') %}
+<div class="message {{ tipo }}" data-message role="{{ 'alert' if tipo in ('danger', 'warning') else 'status' }}">
+<span data-message-text>{{ mensaje }}</span><button class="message-close" type="button" data-dismiss-message aria-label="Cerrar mensaje"><span aria-hidden="true">×</span></button>
+</div>
+{% endmacro %}
+{% macro error_form(mensaje) %}{% if mensaje %}{{ aviso(mensaje) }}{% endif %}{% endmacro %}
+{% macro icono(nombre) %}
+{% set trazos = {
+ 'venta': 'M12 5v14M5 12h14',
+ 'historial': 'M3 11a9 9 0 1 1 3 8M3 4v7h7M12 7v5l3 2',
+ 'productos': 'M4 5h16v15H4zM8 5V3h8v2M4 10h16M9 14h6',
+ 'ajuste': 'M4 7h16M16 3l4 4-4 4M20 17H4M8 13l-4 4 4 4',
+ 'alertas': 'M12 3 2 21h20L12 3zM12 9v5M12 17v1',
+ 'clientes': 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M17 4a4 4 0 0 1 0 8M22 21v-2a4 4 0 0 0-3-3.87',
+ 'proveedores': 'M3 6h12v12H3zM15 10h4l3 4v4h-7M7 22a2 2 0 1 0 0-4 2 2 0 0 0 0 4M18 22a2 2 0 1 0 0-4 2 2 0 0 0 0 4',
+ 'usuarios': 'M12 3 3 7v6c0 4 9 8 9 8s9-4 9-8V7l-9-4zM8 12l3 3 5-6',
+ 'reportes': 'M4 3v18h17M8 16v-4M13 16V7M18 16v-7',
+ 'catalogo': 'M12 5v16M3 3h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5v16h-5a4 4 0 0 0-4 2 4 4 0 0 0-4-2H3V3z'
+} %}
+<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="{{ trazos.get(nombre, trazos['catalogo']) }}"/></svg>
+{% endmacro %}
 {% macro estado(clave, texto) %}<span class="status {{ clave }}">{{ texto }}</span>{% endmacro %}
 {% macro paginacion(pagina, total, limite) %}
 {% set paginas = (total + limite - 1) // limite %}
