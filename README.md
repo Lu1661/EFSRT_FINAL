@@ -1,13 +1,36 @@
 # Librería Popular
 
-Sistema académico de inventario y ventas de mostrador, con catálogo público. Desarrollado con Flask, MySQL y tres capas: vista, negocio y datos.
+Aplicación para consultar productos, administrar el inventario y registrar ventas de una librería. Puedes probarla desde el navegador o instalarla en tu computadora.
 
-## Arrancar en Windows
+## Opción 1: probar desde el navegador
 
-Necesitas **Python 3.13**, **MySQL 8 en ejecución** y conexión a Internet para descargar las dependencias del primer arranque.
+No necesitas instalar el proyecto para utilizar esta opción:
 
-1. Descarga y descomprime el proyecto, o clona este repositorio.
-2. Dentro de la carpeta del proyecto crea la carpeta `credenciales` y el archivo `credenciales_mysql.txt`. Escribe tus datos de **MySQL local**, sustituyendo usuario y contraseña:
+- **Catálogo:** https://libreriapopular.zenpag.com/Catalogo
+- **Programa:** https://libreriapopular.zenpag.com/login
+
+Utiliza estos accesos en los enlaces anteriores:
+
+| Rol | Usuario | Contraseña |
+|---|---|---|
+| Administrador | admin_demo | 6ZJwE4mS0KzyrolQxUs |
+| Vendedor | vendedor_demo | o1lTBSwhmHQQAyzdxZU |
+
+**Las ventas se registran únicamente con el usuario Vendedor (`vendedor_demo`).** El Administrador permite gestionar productos, stock, proveedores, usuarios y reportes; ambos roles pueden consultar clientes e historial de ventas.
+
+## Opción 2: descargar y ejecutar en Windows
+
+### 1. Requisitos
+
+- Python 3.13 instalado y disponible mediante el comando `python`.
+- MySQL 8 instalado y en ejecución.
+- Conexión a Internet para instalar las dependencias del primer arranque.
+
+Descarga el repositorio como ZIP y descomprímelo, o clónalo con Git.
+
+### 2. Configurar MySQL
+
+Dentro de la carpeta del proyecto crea la carpeta `credenciales` y, dentro de ella, el archivo `credenciales_mysql.txt` con este contenido:
 
 ```text
 database: libreria_popular_evaluacion
@@ -17,59 +40,43 @@ host: 127.0.0.1
 puerto: 3306
 ```
 
-Tu usuario MySQL debe poder crear esa base y sus tablas. Utiliza una base nueva y exclusiva para este proyecto.
+Sustituye el usuario y la contraseña por los de tu MySQL. Utiliza una base nueva; el usuario indicado debe tener permisos para crearla y crear sus tablas.
 
-3. Abre PowerShell en la carpeta del proyecto y ejecuta:
+### 3. Arrancar y cargar los datos
+
+Abre PowerShell en la carpeta del proyecto y ejecuta:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\iniciar.ps1
 ```
 
-Mantén esa terminal abierta. El script crea el entorno Python, instala dependencias, prepara las ocho tablas y, **si todas están vacías**, carga automáticamente la copia de datos incluida. No necesitas importar el SQL manualmente.
+El comando instala las dependencias, crea la estructura e importa automáticamente los datos incluidos si la base está vacía. Mantén esa terminal abierta mientras utilizas el programa.
 
-4. Abre los enlaces:
+**El proyecto incluye una BBDD para probarlo con datos:**
 
-- **Catálogo:** http://127.0.0.1:5062/Catalogo
-- **Programa:** http://127.0.0.1:5062/login
+- [Estructura de las ocho tablas](libreria/datos/modelo_libreria_popular.sql).
+- [Datos iniciales para importar](libreria/datos/datos_iniciales.sql).
 
-5. Consulta los usuarios y sus **contraseñas locales** en `instance/acceso_demo.txt`, generado durante la primera carga. Cada línea tiene `Rol: usuario | contraseña`. El Administrador gestiona la tienda; el Vendedor registra ventas.
+La carga automática incluye productos, clientes, proveedores, usuarios, ventas, detalles de venta y movimientos de stock. No necesitas importar los archivos manualmente. Si la base ya contiene registros, se conservan y no se repite la carga.
 
-Para los siguientes arranques ejecuta el mismo comando. **Los datos existentes se conservan:** no se reemplazan ni duplican. Si el puerto está ocupado, puedes añadir `-Puerto 5063` al comando y usar ese puerto en los enlaces.
+### 4. Abrir el programa e iniciar sesión
 
-## Datos incluidos
+- **Catálogo local:** http://127.0.0.1:5062/Catalogo
+- **Programa local:** http://127.0.0.1:5062/login
 
-La carpeta `libreria/datos/` contiene:
+Los accesos de tu instalación se generan al cargar los datos. Ábrelos en `instance/acceso_demo.txt`; cada línea muestra `Rol: usuario | contraseña`. Utiliza esas contraseñas para entrar en local. La tabla de accesos de la opción 1 corresponde a la versión disponible por Internet.
 
-- `modelo_libreria_popular.sql`: estructura de las ocho tablas.
-- `datos_iniciales.sql`: copia de los datos de la aplicación publicada, tomada el **3 de diciembre de 2026**.
-- `datos_iniciales.json`: fecha, cantidades y comprobación de integridad de la copia.
+**Para registrar una venta, inicia sesión con el rol Vendedor.**
 
-Incluye productos, clientes, proveedores y sus asociaciones, usuarios, ventas, detalles y movimientos de stock. Se conservan sus identificadores, relaciones y valores de negocio. **Las contraseñas de la nube no se incluyen:** se generan claves nuevas únicamente en la instalación local.
+Para volver a utilizar el programa, ejecuta el mismo comando de arranque. Si el puerto 5062 está ocupado, añade `-Puerto 5063` al comando y abre los enlaces locales con ese puerto.
 
-La copia es del momento de la exportación; no se sincroniza después con la nube. La instalación usa tu MySQL y no necesita credenciales ni acceso al servidor publicado. Si alguna tabla ya contiene registros, la carga inicial se omite por completo para conservarlos; no se mezclan bases.
+## Pruebas automatizadas
 
-## Ver la versión publicada
-
-- [Catálogo](https://libreriapopular.zenpag.com/Catalogo)
-- [Ingreso del personal](https://libreriapopular.zenpag.com/login)
-
-Las cuentas generadas en tu instalación local corresponden a tu copia, no a la versión publicada.
-
-## Pruebas y código
-
-Con el programa ya instalado, abre otra PowerShell en la carpeta del proyecto:
+Con la instalación terminada, abre otra PowerShell en la carpeta del proyecto y ejecuta:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 .\.venv\Scripts\python.exe -m pytest -q tests/test_reglas.py
 ```
 
-Las pruebas de integración requieren **otro MySQL de pruebas**, con `LIBRERIA_QA_PORT` y, si corresponde, `LIBRERIA_QA_PASSWORD`. No ejecutar la suite de integración sobre la base habitual. Las de navegador utilizan Chrome o Edge (`LIBRERIA_QA_NAVEGADOR=msedge`).
-
-- `libreria/vista/`: pantallas, rutas y recursos visuales.
-- `libreria/negocio/`: reglas y validaciones.
-- `libreria/datos/`: modelo, consultas y carga inicial.
-- `tests/`: pruebas; `tests/postman/`: capturas de Postman.
-- `TRAZABILIDAD.md`: relación de requisitos con el programa.
-
-El catálogo se actualiza aproximadamente cada cuatro segundos mientras está visible. No incluye pasarela de pagos ni facturación electrónica. Credenciales de conexión, claves de sesión y archivos privados de despliegue están excluidos de Git.
+La carpeta `tests/` contiene las pruebas y `tests/postman/` las capturas de Postman. El archivo [TRAZABILIDAD.md](TRAZABILIDAD.md) relaciona los requisitos con las funciones del programa.
