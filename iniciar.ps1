@@ -9,7 +9,7 @@ if (!(Test-Path -LiteralPath $python)) {
     & $python -m pip install -r requirements.txt
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
-& $python -m libreria preparar --demo
+& $python -m libreria preparar --datos-iniciales
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 $argumentos = @('-m', 'libreria', 'servir', '--puerto', $Puerto)
 if ($Https) { $argumentos += '--https' }

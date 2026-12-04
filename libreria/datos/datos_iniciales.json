@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "exportado": "2026-12-03T20:57:51-05:00",
+  "sha256": "837576dfc99bb90d48c94d9904d9b4de136aeae32275066ec98d883fd93b43e2",
+  "filas": {
+    "cliente": 6,
+    "producto": 12,
+    "proveedor": 4,
+    "usuario": 3,
+    "movimiento_stock": 2,
+    "proveedor_producto": 7,
+    "venta": 6,
+    "detalle_venta": 6
+  },
+  "contenido_sha256": {
+    "cliente": "83a7e90228ff2a067caae2639473a8d53cdfe2a9091a2b14b1f47bdb883d5a10",
+    "producto": "b49297d67b0e9c33d3d608a252d55cd45c0499bc426f0a440a48ef320ef2d3ac",
+    "proveedor": "a21bc76800f0349ff690b49ccc0def38ddf2908456338ac1842519025d599caf",
+    "usuario": "337c9692ce9dfbf423a7c6f375978655cc8825b667e50f658c21f6cdc0ad1309",
+    "movimiento_stock": "f4d37c127adaafb3cb3fb55853f9ccfb235b22eb39358b836de530769c113213",
+    "proveedor_producto": "cdc2d295eeced82834cd6c93f9e8c28e73180c4fd789d736e7ed1152a91fa8de",
+    "venta": "cd28c6e72e0e9ea01a98e70b9996bba217404952db1eda24fd5bce46536508f1",
+    "detalle_venta": "583ea08d5517a831a037e9cf2e70ac79193e0ed2087f1f15bd94b7e24879459b"
+  },
+  "claves": "Generadas localmente; no se incluyen contraseñas ni hashes de acceso de la nube."
+}

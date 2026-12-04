@@ -6,6 +6,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from . import create_app
 from .config import mysql_config
 from .datos.conexion import preparar_mysql, sesiones
+from .datos.inicializacion import cargar_datos_iniciales
 from .datos.respaldo import respaldo_diario
 from .negocio.demostracion import crear_acceso_demo
 
@@ -15,6 +16,7 @@ def main():
     comandos = parser.add_subparsers(dest="comando", required=True)
     preparar = comandos.add_parser("preparar", help="Verificar el esquema MySQL")
     preparar.add_argument("--demo", action="store_true", help="Crear datos ficticios y cuentas iniciales")
+    preparar.add_argument("--datos-iniciales", action="store_true", help="Cargar la copia incluida si la base está vacía")
     comandos.add_parser("respaldo", help="Guardar el respaldo local del día")
     servidor = comandos.add_parser("servir", help="Abrir la aplicación local")
     servidor.add_argument("--host", default="127.0.0.1")
@@ -33,6 +35,10 @@ def main():
         if args.comando == "preparar":
             engine = preparar_mysql()
             print("Esquema MySQL verificado.")
+            if args.datos_iniciales:
+                cargados = cargar_datos_iniciales(engine)
+                print('Copia inicial cargada. Accesos locales en instance/acceso_demo.txt.' if cargados
+                      else 'La base ya contiene datos; se conservaron sin cambios.')
             if args.demo:
                 acceso = crear_acceso_demo(sesiones(engine))
                 print(f"Cuentas de demostración: {acceso}" if acceso

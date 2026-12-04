@@ -10,3 +10,4 @@ __pycache__/
 /ARRANQUE.TXT
 /deploy/
 /*.bundle
+/requirements-vps.txt
